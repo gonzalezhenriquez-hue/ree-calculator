@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REE Margin Calculator</title>
+<meta name="description" content="Resting energy expenditure with its 95% prediction margin and a compatibility check, for Harris–Benedict, Mifflin–St Jeor and Oxford equations.">
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1d2327; --muted:#5c656b; --line:#e2e0d9;
+  --accent:#1f5f7a; --accent-ink:#ffffff;
+  --green:#2e7d32; --green-bg:#e6f2e7; --amber:#b26a00; --amber-bg:#fbefd9; --red:#c62828; --red-bg:#fbe4e4; --grey:#7a7f83; --grey-bg:#eeeeec;
+  --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15191b; --panel:#1d2326; --ink:#e8eaeb; --muted:#9aa4a9; --line:#2f373b;
+    --accent:#6fb3cf; --accent-ink:#0f1416;
+    --green:#7cc47f; --green-bg:#1f3322; --amber:#f0b45a; --amber-bg:#3a2e17; --red:#ef7b7b; --red-bg:#3d2020; --grey:#9aa0a4; --grey-bg:#2a3033;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15191b; --panel:#1d2326; --ink:#e8eaeb; --muted:#9aa4a9; --line:#2f373b;
+  --accent:#6fb3cf; --accent-ink:#0f1416;
+  --green:#7cc47f; --green-bg:#1f3322; --amber:#f0b45a; --amber-bg:#3a2e17; --red:#ef7b7b; --red-bg:#3d2020; --grey:#9aa0a4; --grey-bg:#2a3033;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:1.45rem;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0;font-size:.95rem;max-width:60ch}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:transparent;color:var(--muted);padding:6px 12px;font:inherit;font-size:.85rem;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input[type=number]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;margin:0;text-align:center;padding:9px 6px;cursor:pointer;color:var(--ink);font-size:.95rem}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg input:checked+span{font-weight:600}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.hint{margin:12px 0 0;color:var(--muted);font-size:.85rem}
+.msg{margin:14px 0 0;color:var(--red);font-size:.92rem;min-height:1.2em}
+.results{margin-top:18px}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding-right:16px!important;text-align:left!important}
+th:nth-child(1){width:24%} th:nth-child(2){width:30%} th:nth-child(n+3){width:auto}
+td,th{overflow-wrap:anywhere} td{white-space:normal}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+thead th{font-size:.8rem;color:var(--muted);font-weight:600}
+thead th small{display:block;font-weight:400}
+td{white-space:nowrap} td .pm{color:var(--muted);font-size:.88em}
+.why{white-space:normal}
+td.eq b{display:block}
+td.eq small{color:var(--muted)}
+.light{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:.82rem;font-weight:600;white-space:nowrap}
+.light::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.g{color:var(--green);background:var(--green-bg)} .a{color:var(--amber);background:var(--amber-bg)} .r{color:var(--red);background:var(--red-bg)} .n{color:var(--grey);background:var(--grey-bg)}
+.why{display:block;font-size:.8rem;color:var(--muted);margin-top:4px;max-width:26ch;text-align:left}
+.p10{display:block;font-size:.78rem;color:var(--muted)}
+.notes{margin-top:14px;font-size:.88rem;color:var(--muted)}
+.notes p{margin:6px 0}
+.notes b{color:var(--ink)}
+.cards{display:none}
+.card{border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px;background:var(--panel)}
+.card h3{margin:0 0 6px;font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card dl{display:grid;grid-template-columns:1fr auto;margin:8px 0 0;gap:4px 10px;font-variant-numeric:tabular-nums}
+.card dt{color:var(--muted);font-size:.88rem}
+.card dd{margin:0;text-align:right}
+footer{margin-top:28px;font-size:.8rem;color:var(--muted)}
+footer ol{padding-left:18px;margin:6px 0}
+footer a{color:var(--accent)}
+footer .ver{margin-top:6px}
+@media (max-width:700px){ .tablewrap{display:none} .cards{display:block} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1 data-i18n="title">Resting energy expenditure with its margin</h1>
+    <p class="sub" data-i18n="subtitle">Each equation gives an estimate plus or minus its 95% margin, and a light that tells whether the person resembles the sample the equation was built from.</p>
+  </div>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-lang="es" aria-pressed="false">ES</button>
+  </div>
+</header>
+
+<section class="panel">
+<form id="f" autocomplete="off" onsubmit="return false">
+  <div>
+    <label id="sexlab" data-i18n="sex">Sex</label>
+    <div class="seg" role="radiogroup" aria-labelledby="sexlab">
+      <label><input type="radio" name="sex" value="F" checked><span data-i18n="female">Female</span></label>
+      <label><input type="radio" name="sex" value="M"><span data-i18n="male">Male</span></label>
+    </div>
+  </div>
+  <div><label for="age" data-i18n="age">Age (years)</label><input id="age" type="number" min="18" max="100" step="1" value="22"></div>
+  <div><label for="wt" data-i18n="weight">Weight (kg)</label><input id="wt" type="number" min="30" max="250" step="0.1" value="52"></div>
+  <div><label for="ht" data-i18n="height">Height (cm)</label><input id="ht" type="number" min="120" max="220" step="0.5" value="163"></div>
+  <div><label for="pal" data-i18n="custom">Activity factor (optional)</label><input id="pal" type="number" min="1" max="3" step="0.05" value="1.6" placeholder="1.4 – 2.0" aria-describedby="palhint"></div>
+</form>
+<p class="hint" id="palhint" data-i18n="palhint">Activity factor, as used by EFSA (2013): 1.4 low active, 1.6 moderately active, 1.8 active, 2.0 very active.</p>
+<p class="msg" id="msg" role="alert"></p>
+</section>
+
+<section class="results" aria-live="polite">
+  <div class="panel tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  <div class="cards" id="cards"></div>
+  <div class="notes">
+    <p data-i18n-html="nLight"></p>
+    <p><span data-i18n-html="nRest"></span> <span id="example"></span></p>
+    <p data-i18n-html="nAct"></p>
+  </div>
+</section>
+
+<footer>
+  <p data-i18n="refs">References</p>
+  <ol>
+    <li>Harris JA, Benedict FG. A biometric study of basal metabolism in man. Carnegie Institution of Washington; 1919. Individual data: <a href="https://doi.org/10.5281/zenodo.24138593">doi:10.5281/zenodo.24138593</a>.</li>
+    <li>Mifflin MD, St Jeor ST, et al. Am J Clin Nutr. 1990;51:241–7. <a href="https://doi.org/10.1093/ajcn/51.2.241">doi:10.1093/ajcn/51.2.241</a>.</li>
+    <li>Henry CJK. Basal metabolic rate studies in humans: measurement and development of new equations. Public Health Nutr. 2005;8:1133–52. <a href="https://doi.org/10.1079/PHN2005801">doi:10.1079/PHN2005801</a>.</li>
+    <li>EFSA NDA Panel. Scientific opinion on dietary reference values for energy. EFSA J. 2013;11(1):3005. <a href="https://doi.org/10.2903/j.efsa.2013.3005">doi:10.2903/j.efsa.2013.3005</a>.</li>
+  </ol>
+  <p data-i18n="cite">González-Henríquez JJ. What resting energy expenditure equations do not say: prediction intervals and a compatibility check (manuscript in preparation). For guidance only; it does not replace clinical judgement. Nothing you enter is stored or sent.</p>
+  <p class="ver" data-i18n="ver">Version 1.0.3, 29 November 2026.</p>
+</footer>
+</div>
+
+<script>
+const P = {"HBM": {"a": 66.473, "b": [13.7516, 5.0033, -6.755], "sigma": 103.17, "se": 103.54, "hw": 204.8, "mu": [64.096, 172.963, 26.875], "sd": [10.334, 7.614, 8.801], "Sinv": [[0.01404295, -0.01107403, -0.00121524], [-0.01107403, 0.02621381, 0.00270297], [-0.00121524, 0.00270297, 0.01318945]], "cuts": [8.199, 12.062], "n": 136}, "MSJM": {"a": 5, "b": [9.99, 6.25, -4.92], "sigma": 218.7, "se": 219.14, "hw": 431.7, "mu": [87.5, 178.3, 44.4], "sd": [14.4, 6.8, 14.3], "Sinv": [[0.00583629, -0.00520935, -0.00014862], [-0.00520935, 0.02733186, 0.00245971], [-0.00014862, 0.00245971, 0.00513274]], "cuts": [8.019, 11.725], "n": 251}, "OXM": [{"lo": 18, "hi": 30, "bw": 14.4, "bh": 313, "a": 113, "se": 154.9, "hw": 303.7, "mu": [61.0, 1.7], "sd": [11.4, 0.0872], "Sinv": [[0.014633336475118447, -1.3173400231078625], [-1.3173400231078625, 250.1036855465651]], "cuts": [6.002, 9.232]}, {"lo": 30, "hi": 60, "bw": 11.4, "bh": 541, "a": -137, "se": 162.13, "hw": 318.1, "mu": [65.3, 1.69], "sd": [12.98, 0.0942], "Sinv": [[0.01187564913177418, -1.1573227417453944], [-1.1573227417453944, 225.47839623660266]], "cuts": [6.021, 9.271]}, {"lo": 60, "hi": 200, "bw": 11.4, "bh": 541, "a": -256, "se": 159.81, "hw": 313.9, "mu": [71.3, 1.7], "sd": [14.94, 0.09], "Sinv": [[0.007342156013450153, -0.7609397497373342], [-0.7609397497373344, 202.32045110663242]], "cuts": [6.048, 9.326]}], "HBF": {"a": 655.0955, "b": [9.5634, 1.8496, -4.6756], "sigma": 108.48, "se": 109.01, "hw": 216.3, "mu": [56.483, 161.961, 31.146], "sd": [11.548, 5.215, 13.857], "Sinv": [[0.00897546, -0.00576382, -0.00182772], [-0.00576382, 0.04127661, -0.00089372], [-0.00182772, -0.00089372, 0.00569406]], "cuts": [8.328, 12.308], "n": 103}, "MSJF": {"a": -161, "b": [9.99, 6.25, -4.92], "sigma": 134.69, "se": 134.97, "hw": 265.9, "mu": [70.2, 164.2, 44.6], "sd": [14.1, 6.3, 14.0], "Sinv": [[0.00572778, -0.00447529, -1.81e-06], [-0.00447529, 0.02948661, 0.00204649], [-1.81e-06, 0.00204649, 0.00526296]], "cuts": [8.022, 11.731], "n": 247}, "OXF": [{"lo": 18, "hi": 30, "bw": 10.4, "bh": 615, "a": -282, "se": 129.58, "hw": 254.2, "mu": [53.2, 1.6], "sd": [10.04, 0.0755], "Sinv": [[0.01507379252704752, -1.1720371452188747], [-1.1720371452188747, 266.5606604612838]], "cuts": [6.01, 9.247]}, {"lo": 30, "hi": 60, "bw": 8.18, "bh": 502, "a": -11.6, "se": 134.87, "hw": 264.6, "mu": [59.1, 1.59], "sd": [13.65, 0.0792], "Sinv": [[0.007501931573511319, -0.6897347388960062], [-0.6897347388960062, 222.8373771817867]], "cuts": [6.021, 9.27]}, {"lo": 60, "hi": 200, "bw": 8.52, "bh": 421, "a": 10.7, "se": 112.98, "hw": 222.3, "mu": [60.0, 1.56], "sd": [14.52, 0.09], "Sinv": [[0.007757144329617293, -0.7800929099833357], [-0.7800929099833356, 201.90640023098098]], "cuts": [6.085, 9.401]}]};
+
+const T = {
+ en:{title:"Resting energy expenditure with its margin",
+  subtitle:"Each equation gives an estimate plus or minus its 95% margin, and a light that tells whether the person resembles the sample the equation was built from.",
+  sex:"Sex",female:"Female",male:"Male",age:"Age (years)",weight:"Weight (kg)",height:"Height (cm)",custom:"Activity factor (optional)",palhint:"Activity factor, as used by EFSA (2013): 1.4 low active, 1.6 moderately active, 1.8 active, 2.0 very active.",
+  nLight:"<b>Compatibility.</b> Green: the person resembles the sample the equation was built from. Amber: at the edge of that sample. Red: outside it; the equation is being extrapolated, the margin is not reliable and measuring by indirect calorimetry is preferable.",
+  nRest:"<b>Rest.</b> Of every 100 people with the same sex, age, weight and height, about 95 have a resting energy expenditure within the margin, provided the light is green. P(within ±10%) is the probability that the true value lies within 10% of the estimate.",
+  nAct:"<b>With activity.</b> Estimate and margin multiplied by the activity factor. The factor has its own error, so this margin is a minimum.",
+  refs:"References",ver:"Version 1.0.3, 29 November 2026.",doctitle:"REE Margin Calculator",cite:"González-Henríquez JJ. What resting energy expenditure equations do not say: prediction intervals and a compatibility check (manuscript in preparation). For guidance only; it does not replace clinical judgement. Nothing you enter is stored or sent.",
+  eq:"Equation",light:"Compatibility",rest:"Rest",own:"With activity",
+  green:"green",amber:"amber",red:"red",kcal:"kcal/day",
+  p10:"P(within ±10%)",
+  hbsub:"1919, 239 subjects, USA",msjsub:"1990, 498 adults, USA",oxsub:"2005, >10 000 measurements",
+  w:"weight",h:"height",a:"age",above:"above",below:"below",combo:"Unusual combination of weight, height and age",
+  errAge:"Age must be between 18 and 100 years.",errW:"Weight must be between 30 and 250 kg.",errH:"Height must be between 120 and 220 cm.",errPal:"Activity factor must be between 1 and 3."},
+ es:{title:"Gasto energético en reposo con su margen",
+  subtitle:"Cada ecuación da una estimación más o menos su margen del 95%, y un semáforo que indica si la persona se parece a la muestra con la que se construyó la ecuación.",
+  sex:"Sexo",female:"Mujer",male:"Hombre",age:"Edad (años)",weight:"Peso (kg)",height:"Talla (cm)",custom:"Factor de actividad (opcional)",palhint:"Factor de actividad, según la EFSA (2013): 1,4 poco activa, 1,6 moderada, 1,8 activa, 2,0 muy activa.",
+  nLight:"<b>Compatibilidad.</b> Verde: la persona se parece a la muestra con la que se construyó la ecuación. Ámbar: está en el borde de esa muestra. Rojo: está fuera; la ecuación extrapola, el margen no es fiable y es preferible medir por calorimetría indirecta.",
+  nRest:"<b>Reposo.</b> De cada 100 personas con el mismo sexo, edad, peso y talla, unas 95 tienen un gasto en reposo dentro del margen, si el semáforo está en verde. P(dentro de ±10%) es la probabilidad de que el valor real esté a menos de un 10% de la estimación.",
+  nAct:"<b>Con actividad.</b> Estimación y margen multiplicados por el factor de actividad. El factor tiene su propio error, así que este margen es un mínimo.",
+  refs:"Referencias",ver:"Versión 1.0.3, 29 de noviembre de 2026.",doctitle:"Calculadora del margen del gasto en reposo",cite:"González-Henríquez JJ. What resting energy expenditure equations do not say: prediction intervals and a compatibility check (manuscrito en preparación). Herramienta orientativa; no sustituye el juicio clínico. Nada de lo que escribe se guarda ni se envía.",
+  eq:"Ecuación",light:"Compatibilidad",rest:"Reposo",own:"Con actividad",
+  green:"verde",amber:"ámbar",red:"rojo",kcal:"kcal/día",
+  p10:"P(dentro de ±10%)",
+  hbsub:"1919, 239 sujetos, EE. UU.",msjsub:"1990, 498 adultos, EE. UU.",oxsub:"2005, >10 000 medidas",
+  w:"peso",h:"talla",a:"edad",above:"por encima de",below:"por debajo de",combo:"Combinación poco habitual de peso, talla y edad",
+  errAge:"La edad debe estar entre 18 y 100 años.",errW:"El peso debe estar entre 30 y 250 kg.",errH:"La talla debe estar entre 120 y 220 cm.",errPal:"El factor de actividad debe estar entre 1 y 3."}
+};
+let lang = "en";
+try { const s = localStorage.getItem("reecalc-lang"); if (s === "es" || s === "en") lang = s; } catch(e) {}
+if (lang === "en" && (navigator.language||"").toLowerCase().startsWith("es")) { try { if (!localStorage.getItem("reecalc-lang")) lang = "es"; } catch(e) { lang = "es"; } }
+
+function phi(z){ // standard normal CDF
+  const t = 1/(1+0.2316419*Math.abs(z));
+  const d = 0.3989422804014327*Math.exp(-z*z/2);
+  const p = d*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>0 ? 1-p : p;
+}
+const fmt = (x)=> Math.round(x).toLocaleString(lang==="es"?"es-ES":"en-GB");
+const fmtd = (x,d=1)=> x.toLocaleString(lang==="es"?"es-ES":"en-GB",{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function lightOf(D2, cuts){ return D2<=cuts[0] ? "g" : D2<=cuts[1] ? "a" : "r"; }
+
+function mahal(E, x){
+  const d = x.map((v,i)=>v-E.mu[i]);
+  let s = 0; for (let i=0;i<3;i++) for (let j=0;j<3;j++) s += d[i]*E.Sinv[i][j]*d[j];
+  return s;
+}
+function reasonMV(E, x){
+  const t = T[lang]; const names=[t.w,t.h,t.a];
+  const z = x.map((v,i)=>(v-E.mu[i])/E.sd[i]);
+  let k=0; for (let i=1;i<3;i++) if (Math.abs(z[i])>Math.abs(z[k])) k=i;
+  if (Math.abs(z[k]) < 1.96) return t.combo;
+  const word = z[k]>0 ? t.above : t.below;
+  return `${names[k].charAt(0).toUpperCase()+names[k].slice(1)} ${fmtd(Math.abs(z[k]))} ${lang==="es"?"DE "+word+" la media de la muestra":"SD "+word+" the sample mean"}`;
+}
+
+function compute(sex, age, w, h){
+  const out = [];
+  const x = [w,h,age];
+  const hb = P["HB"+sex];
+  const hbEst = hb.a + hb.b[0]*w + hb.b[1]*h + hb.b[2]*age;
+  const hbD2 = mahal(hb, x); const hbL = lightOf(hbD2, hb.cuts);
+  out.push({key:"hb", name:"Harris–Benedict", sub:"hbsub", est:hbEst, hw:hb.hw, se:hb.se, light:hbL, why: hbL==="g"?"":reasonMV(hb,x)});
+  const m = P["MSJ"+sex];
+  const mEst = m.a + m.b[0]*w + m.b[1]*h + m.b[2]*age;
+  const mD2 = mahal(m, x); const mL = lightOf(mD2, m.cuts);
+  out.push({key:"msj", name:"Mifflin–St Jeor", sub:"msjsub", est:mEst, hw:m.hw, se:m.se, light:mL, why: mL==="g"?"":reasonMV(m,x)});
+  const band = P["OX"+sex].find(b=>age>=b.lo && age<b.hi);
+  if (band){
+    const hm = h/100;
+    const est = band.a + band.bw*w + band.bh*hm;
+    const dv = [w-band.mu[0], hm-band.mu[1]];
+    const D2 = dv[0]*(band.Sinv[0][0]*dv[0]+band.Sinv[0][1]*dv[1]) + dv[1]*(band.Sinv[1][0]*dv[0]+band.Sinv[1][1]*dv[1]);
+    const L = lightOf(D2, band.cuts);
+    let why = "";
+    if (L!=="g"){
+      const z = [dv[0]/band.sd[0], dv[1]/band.sd[1]];
+      const k = Math.abs(z[0])>=Math.abs(z[1]) ? 0 : 1;
+      const grp = lang==="es" ? `${sex==="M"?"hombres":"mujeres"} de ${band.hi>100?band.lo+" años o más":band.lo+" a "+band.hi+" años"}` : `${sex==="M"?"men":"women"} aged ${band.hi>100?band.lo+"+":band.lo+"–"+band.hi}`;
+      if (Math.abs(z[k])<1.96) why = lang==="es" ? `Combinación poco habitual de peso y talla para ${grp}` : `Unusual combination of weight and height for ${grp}`;
+      else {
+        const nm = lang==="es" ? (k===0?"Peso":"Talla") : (k===0?"Weight":"Height");
+        why = lang==="es" ? `${nm} ${fmtd(Math.abs(z[k]))} DE ${z[k]>0?"por encima":"por debajo"} de la media de ${grp}` : `${nm} ${fmtd(Math.abs(z[k]))} SD ${z[k]>0?"above":"below"} the mean of ${grp}`;
+      }
+    }
+    out.push({key:"ox", name:"Oxford (Henry)", short:"Oxford", sub:"oxsub", est, hw:band.hw, se:band.se, light:L, why});
+  }
+  return out;
+}
+
+function render(){
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  document.title = t.doctitle;
+  document.querySelectorAll("[data-i18n]").forEach(el=>{ const k=el.dataset.i18n; if (typeof t[k]==="string") el.textContent=t[k]; });
+  document.querySelectorAll("[data-i18n-html]").forEach(el=>{ const k=el.dataset.i18nHtml; if (typeof t[k]==="string") el.innerHTML=t[k]; });
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.lang===lang)));
+
+  const sex = document.querySelector('input[name=sex]:checked').value;
+  const age = parseFloat(document.getElementById("age").value);
+  const w = parseFloat(document.getElementById("wt").value);
+  const h = parseFloat(document.getElementById("ht").value);
+  const palRaw = document.getElementById("pal").value.trim();
+  const pal = palRaw==="" ? null : parseFloat(palRaw.replace(",", "."));
+  const msg = document.getElementById("msg");
+  let err = "";
+  if (!(age>=18 && age<=100)) err = t.errAge;
+  else if (!(w>=30 && w<=250)) err = t.errW;
+  else if (!(h>=120 && h<=220)) err = t.errH;
+  else if (pal!==null && !(pal>=1 && pal<=3)) err = t.errPal;
+  msg.textContent = err;
+  const thead = document.querySelector("#tbl thead"), tbody = document.querySelector("#tbl tbody"), cards = document.getElementById("cards");
+  if (err){ tbody.innerHTML=""; cards.innerHTML=""; thead.innerHTML=""; document.getElementById("example").innerHTML=""; return; }
+
+  const cols = [{lab:t.rest, f:1, rest:true}];
+  if (pal!==null) cols.push({lab:t.own, f:pal, rest:false});
+  const fx = (f)=> "×"+fmtd(f,2).replace(/0$/,"");
+  thead.innerHTML = `<tr><th scope="col">${t.eq}</th><th scope="col">${t.light}</th>${cols.map(c=>`<th scope="col">${c.lab}<small>${c.rest?t.kcal:fx(c.f)}</small></th>`).join("")}</tr>`;
+
+  const rows = compute(sex, age, w, h);
+  // Among the equations with a green light, Mifflin-St Jeor is taken first (best record in validation
+  // studies), then Oxford, then Harris-Benedict. A narrower margin does not make an equation better.
+  const ORDER = ["msj","ox","hb"];
+  const greens = rows.filter(r=>r.light==="g").sort((a,b)=>ORDER.indexOf(a.key)-ORDER.indexOf(b.key));
+  const ex = document.getElementById("example");
+  if (greens.length){
+    const g = greens[0], lo = fmt(g.est-g.hw), hi = fmt(g.est+g.hw);
+    ex.innerHTML = lang==="es"
+      ? `<b>Para esta persona</b>, con ${g.short||g.name} (${greens.length>1?"en verde":"la única en verde"}), su gasto en reposo real está entre <b>${lo} y ${hi} kcal/día</b> con probabilidad 0,95.${greens.length>1?" Si hay varias en verde, se usa primero Mifflin–St Jeor, después Oxford y después Harris–Benedict.":""}`
+      : `<b>For this person</b>, with ${g.short||g.name} (${greens.length>1?"green":"the only green one"}), the true resting energy expenditure lies between <b>${lo} and ${hi} kcal/day</b> with probability 0.95.${greens.length>1?" When several are green, Mifflin–St Jeor is used first, then Oxford, then Harris–Benedict.":""}`;
+  } else {
+    ex.innerHTML = lang==="es"
+      ? `<b>Para esta persona</b> ninguna ecuación está en verde: es preferible medir el gasto por calorimetría indirecta.`
+      : `<b>For this person</b> no equation is green: measuring resting energy expenditure by indirect calorimetry is preferable.`;
+  }
+  const lname = {g:t.green,a:t.amber,r:t.red};
+  tbody.innerHTML = rows.map(r=>{
+    const p10 = r.light==="r" ? null : 2*phi(0.1*r.est/r.se)-1;
+    const cells = cols.map(c=>`<td>${fmt(r.est*c.f)} <span class="pm">± ${fmt(r.hw*c.f)}</span>${c.rest?`<span class="p10">${t.p10}: ${p10===null?"—":fmtd(p10,2)}</span>`:""}</td>`).join("");
+    return `<tr><td class="eq"><b>${r.name}</b><small>${t[r.sub]}</small></td><td><span class="light ${r.light}">${lname[r.light]}</span>${r.why?`<span class="why">${r.why}</span>`:""}</td>${cells}</tr>`;
+  }).join("");
+  cards.innerHTML = rows.map(r=>{
+    const p10 = r.light==="r" ? null : 2*phi(0.1*r.est/r.se)-1;
+    return `<div class="card"><h3><span>${r.name}</span><span class="light ${r.light}">${lname[r.light]}</span></h3>${r.why?`<span class="why">${r.why}</span>`:""}<dl>${cols.map(c=>`<dt>${c.lab}${c.rest?"":" ("+fx(c.f)+")"}</dt><dd>${fmt(r.est*c.f)} <span class="pm">± ${fmt(r.hw*c.f)}</span></dd>`).join("")}<dt>${t.p10}</dt><dd>${p10===null?"—":fmtd(p10,2)}</dd></dl></div>`;
+  }).join("");
+}
+
+document.getElementById("f").addEventListener("input", render);
+document.querySelectorAll(".lang button").forEach(b=>b.addEventListener("click",()=>{ lang=b.dataset.lang; try{localStorage.setItem("reecalc-lang",lang);}catch(e){} render(); }));
+render();
+</script>
+</body>
+</html>
